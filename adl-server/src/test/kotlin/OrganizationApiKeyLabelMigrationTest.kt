@@ -41,7 +41,7 @@ class OrganizationApiKeyLabelMigrationTest {
             false
         }
 
-        private val postgres = PostgreSQLContainer("postgres:17")
+        private val postgres = PostgreSQLContainer<Nothing>("postgres:17")
         private lateinit var dataSource: HikariDataSource
 
         @JvmStatic
