@@ -123,7 +123,7 @@ function CreateOrganizationPanel({
             placeholder="Internal sandbox organization for support flows."
           />
           <p className="text-xs text-muted-foreground">
-            The initial API key is created automatically with the fixed name <span className="font-mono">master</span>.
+            The initial API key uses <span className="font-mono">initial</span> as its default label. Clients can also supply a custom label.
           </p>
         </div>
 

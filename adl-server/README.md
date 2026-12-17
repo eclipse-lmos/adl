@@ -98,7 +98,11 @@ If no organization is selected, the server keeps using the default owner `public
 
 #### Organization bootstrap and management
 
-Organization management is intentionally limited to public administration mode. The following operations are available on the GraphQL endpoint:
+Organization management is intentionally limited to public administration mode. An omitted or blank `initialApiKeyLabel` defaults to `initial`; clients can still provide a nonblank custom label.
+
+For PostgreSQL upgrades, Flyway migration V4 renames every API-key label exactly equal to `master` to `initial`, including custom labels with that value. Other labels, key material, and revocation states are unchanged. Clients that compare labels must account for the change. Before upgrading, validate a database backup and stop all old-version writers; keep them stopped after the migration so they cannot recreate the former default label. Explicit custom `master` labels remain supported after the migration.
+
+The following operations are available on the GraphQL endpoint:
 
 ```graphql
 query {
