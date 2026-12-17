@@ -46,7 +46,7 @@ class OrganizationMutation(
                     id = id,
                     name = name,
                     descriptions = descriptions,
-                    initialApiKeyLabel = initialApiKeyLabel?.takeIf { it.isNotBlank() } ?: "master",
+                    initialApiKeyLabel = initialApiKeyLabel?.takeIf { it.isNotBlank() } ?: "initial",
                 ),
             ).toGraphQLModel()
         }

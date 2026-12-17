@@ -149,28 +149,45 @@ class OrganizationAccessIntegrationTest {
     }
 
     @Test
-    fun `create organization uses master as default initial api key label`() = runBlocking {
-        val createResponse = executeGraphQl(
-            query = "mutation { createOrganization(id: \"default-label-org\", name: \"Default Label Org\", descriptions: \"Test organization\") { createdApiKey organization { id } } }",
+    fun `create organization defaults blank initial api key labels and preserves custom labels`() = runBlocking {
+        val cases = listOf(
+            Triple("omitted-label-org", "", "initial"),
+            Triple("null-label-org", ", initialApiKeyLabel: null", "initial"),
+            Triple("empty-label-org", ", initialApiKeyLabel: \"\"", "initial"),
+            Triple("whitespace-label-org", ", initialApiKeyLabel: \"   \"", "initial"),
+            Triple("custom-label-org", ", initialApiKeyLabel: \"studio\"", "studio"),
+            Triple("padded-custom-label-org", ", initialApiKeyLabel: \"  padded custom  \"", "padded custom"),
+            Triple("master-label-org", ", initialApiKeyLabel: \"master\"", "master"),
         )
-        assertEquals(HttpStatusCode.OK, createResponse.status)
 
-        val createPayload = json.parseToJsonElement(createResponse.bodyAsText()).jsonObject
-        val createdOrganization = createPayload["data"]!!.jsonObject["createOrganization"]!!.jsonObject
-        val createdApiKey = createdOrganization["createdApiKey"]!!.jsonPrimitive.content
+        var omittedLabelApiKey: String? = null
+        for ((organizationId, labelArgument, expectedLabel) in cases) {
+            val createResponse = executeGraphQl(
+                query = "mutation { createOrganization(id: \"$organizationId\", name: \"Test Organization\", descriptions: \"Test organization\"$labelArgument) { createdApiKey organization { apiKeys { label revoked } } } }",
+            )
+            assertEquals(HttpStatusCode.OK, createResponse.status)
 
-        val organizationResponse = executeGraphQl(
-            query = "query { organization(id: \"default-label-org\") { apiKeys { label maskedKey revoked } } }",
-            headers = organizationHeaders("default-label-org", createdApiKey),
+            val createPayload = json.parseToJsonElement(createResponse.bodyAsText()).jsonObject
+            val createdOrganization = createPayload["data"]!!.jsonObject["createOrganization"]!!.jsonObject
+            val createdApiKey = createdOrganization["createdApiKey"]!!.jsonPrimitive.content
+            assertTrue(createdApiKey.isNotBlank())
+            if (organizationId == "omitted-label-org") omittedLabelApiKey = createdApiKey
+            val activeApiKey = createdOrganization["organization"]!!.jsonObject["apiKeys"]!!.jsonArray
+                .first { !it.jsonObject["revoked"]!!.jsonPrimitive.content.toBoolean() }.jsonObject
+
+            assertEquals(expectedLabel, activeApiKey["label"]!!.jsonPrimitive.content, organizationId)
+        }
+
+        val persistedOrganization = executeGraphQl(
+            query = "query { organization(id: \"omitted-label-org\") { apiKeys { label maskedKey revoked } } }",
+            headers = organizationHeaders("omitted-label-org", omittedLabelApiKey!!),
         )
-        assertEquals(HttpStatusCode.OK, organizationResponse.status)
-
-        val apiKeys = json.parseToJsonElement(organizationResponse.bodyAsText())
+        assertEquals(HttpStatusCode.OK, persistedOrganization.status)
+        val persistedActiveApiKey = json.parseToJsonElement(persistedOrganization.bodyAsText())
             .jsonObject["data"]!!.jsonObject["organization"]!!.jsonObject["apiKeys"]!!.jsonArray
-        val activeApiKey = apiKeys.first { !it.jsonObject["revoked"]!!.jsonPrimitive.content.toBoolean() }.jsonObject
-
-        assertEquals("master", activeApiKey["label"]!!.jsonPrimitive.content)
-        assertNotEquals(createdApiKey, activeApiKey["maskedKey"]!!.jsonPrimitive.content)
+            .first { !it.jsonObject["revoked"]!!.jsonPrimitive.content.toBoolean() }.jsonObject
+        assertEquals("initial", persistedActiveApiKey["label"]!!.jsonPrimitive.content)
+        assertNotEquals(omittedLabelApiKey, persistedActiveApiKey["maskedKey"]!!.jsonPrimitive.content)
     }
 
     @Test
