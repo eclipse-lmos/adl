@@ -3,14 +3,14 @@ SPDX-FileCopyrightText: 2025 Deutsche Telekom AG and others
 
 SPDX-License-Identifier: CC-BY-4.0
 -->
-# Contributing to Arc
+# Contributing to ADL
 
 Thanks for your interest in this project.
 
 ## Project description
 
-The goal of the Arc project is to utilize the power of Kotlin DSL to define
-a language optimized for building LLM powered AI Agents solutions.
+The ADL project provides an Assistant Description Language and server for defining,
+validating, and managing assistant use cases.
 
 * https://projects.eclipse.org/projects/technology.lmos
 
